@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vibe Runner – Ein Vibe Coding Testprojekt</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #2d1b2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Press Start 2P', monospace;
+    overflow: hidden;
+  }
+
+  .gameboy {
+    background: #8b9c3a;
+    border-radius: 16px 16px 40px 16px;
+    padding: 28px 20px 40px;
+    box-shadow:
+      0 8px 0 #5a6626,
+      0 12px 24px rgba(0,0,0,0.5),
+      inset 0 2px 0 rgba(255,255,255,0.15);
+    position: relative;
+    width: 340px;
+  }
+
+  .gameboy::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 24px;
+    width: 60px;
+    height: 4px;
+    background: linear-gradient(90deg, #6b7a2e, #9bab4a, #6b7a2e);
+    border-radius: 2px;
+  }
+
+  .screen-frame {
+    background: #4a4a6a;
+    border-radius: 8px;
+    padding: 16px 14px;
+    margin-bottom: 16px;
+    box-shadow:
+      inset 0 4px 8px rgba(0,0,0,0.4),
+      0 1px 0 rgba(255,255,255,0.1);
+  }
+
+  .screen-label {
+    color: #3a3a5a;
+    font-size: 6px;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .screen-label span { color: #7878a8; }
+
+  canvas {
+    display: block;
+    width: 300px;
+    height: 260px;
+    image-rendering: pixelated;
+    border-radius: 4px;
+  }
+
+  .brand {
+    text-align: center;
+    color: #3a4a1a;
+    font-size: 11px;
+    letter-spacing: 3px;
+    margin-bottom: 14px;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.2);
+  }
+
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+  }
+
+  .dpad {
+    width: 80px;
+    height: 80px;
+    position: relative;
+  }
+
+  .dpad-h, .dpad-v {
+    position: absolute;
+    background: #2d3a14;
+    border-radius: 2px;
+  }
+
+  .dpad-h {
+    width: 80px;
+    height: 26px;
+    top: 27px;
+    left: 0;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .dpad-v {
+    width: 26px;
+    height: 80px;
+    top: 0;
+    left: 27px;
+    box-shadow: inset 2px 0 4px rgba(0,0,0,0.3);
+  }
+
+  .dpad-center {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    background: #3a4a1a;
+    top: 27px;
+    left: 27px;
+  }
+
+  .ab-buttons {
+    display: flex;
+    gap: 12px;
+    transform: rotate(-25deg);
+  }
+
+  .btn-ab {
+    width: 36px;
+    height: 36px;
+    background: #6b1a3a;
+    border: none;
+    border-radius: 50%;
+    color: #2d0a1a;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    cursor: pointer;
+    box-shadow:
+      0 4px 0 #4a1228,
+      inset 0 -2px 4px rgba(0,0,0,0.3),
+      inset 0 2px 4px rgba(255,255,255,0.1);
+    transition: transform 0.05s, box-shadow 0.05s;
+  }
+
+  .btn-ab:active {
+    transform: translateY(2px);
+    box-shadow:
+      0 2px 0 #4a1228,
+      inset 0 -2px 4px rgba(0,0,0,0.3);
+  }
+
+  .start-select {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 12px;
+    padding: 0 40px;
+  }
+
+  .btn-ss {
+    width: 32px;
+    height: 8px;
+    background: #5a6626;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+  }
+
+  .ss-label {
+    color: #5a6626;
+    font-size: 5px;
+    text-align: center;
+    margin-top: 3px;
+  }
+
+  .instructions {
+    text-align: center;
+    color: #9bab4a;
+    font-size: 7px;
+    margin-top: 16px;
+    line-height: 1.8;
+    opacity: 0.8;
+  }
+
+  @media (max-width: 400px) {
+    .gameboy { width: 300px; padding: 20px 14px 32px; }
+    canvas { width: 260px; height: 226px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="gameboy">
+  <div class="screen-frame">
+    <div class="screen-label">˙VIBE<span>·</span>CODING˙</div>
+    <canvas id="game" width="300" height="260"></canvas>
+  </div>
+
+  <div class="brand">VIBE RUNNER</div>
+
+  <div class="controls">
+    <div class="dpad">
+      <div class="dpad-h"></div>
+      <div class="dpad-v"></div>
+      <div class="dpad-center"></div>
+    </div>
+    <div class="ab-buttons">
+      <button class="btn-ab" id="btnB">B</button>
+      <button class="btn-ab" id="btnA">A</button>
+    </div>
+  </div>
+
+  <div class="start-select">
+    <div>
+      <button class="btn-ss" id="btnSelect"></button>
+      <div class="ss-label">SELECT</div>
+    </div>
+    <div>
+      <button class="btn-ss" id="btnStart"></button>
+      <div class="ss-label">START</div>
+    </div>
+  </div>
+
+  <div class="instructions">
+    LEERTASTE / ↑ / A = SPRINGEN<br>
+    ENTER / START = STARTEN
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+// Game Boy color palette
+const C = {
+  bg:      '#9bbc0f',
+  light:   '#8bac0f',
+  mid:     '#306230',
+  dark:    '#0f380f',
+};
+
+// Game state
+let state = 'title'; // title, playing, win, dead
+let score = 0;
+let winScore = 500;
+let frameCount = 0;
+let speed = 2.5;
+let gravity = 0.55;
+let jumpForce = -8;
+
+// Player
+let player = { x: 50, y: 180, w: 14, h: 18, vy: 0, grounded: true, frame: 0 };
+let groundY = 200;
+
+// Obstacles
+let obstacles = [];
+let obstacleTimer = 0;
+let obstacleInterval = 90;
+
+// Clouds
+let clouds = [
+  { x: 60, y: 30, w: 40 },
+  { x: 170, y: 50, w: 30 },
+  { x: 280, y: 20, w: 35 },
+];
+
+// Ground tiles
+let groundOffset = 0;
+
+// Stars for win screen
+let stars = [];
+for (let i = 0; i < 20; i++) {
+  stars.push({ x: Math.random() * 300, y: Math.random() * 260, blink: Math.random() * 60 | 0 });
+}
+
+function reset() {
+  score = 0;
+  speed = 2.5;
+  player.y = groundY - player.h;
+  player.vy = 0;
+  player.grounded = true;
+  player.frame = 0;
+  obstacles = [];
+  obstacleTimer = 0;
+  obstacleInterval = 90;
+  frameCount = 0;
+}
+
+function jump() {
+  if (state === 'title' || state === 'dead' || state === 'win') {
+    state = 'playing';
+    reset();
+    return;
+  }
+  if (state === 'playing' && player.grounded) {
+    player.vy = jumpForce;
+    player.grounded = false;
+  }
+}
+
+// Input
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); }
+  if (e.code === 'Enter') { e.preventDefault(); jump(); }
+});
+
+canvas.addEventListener('click', jump);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); jump(); }, { passive: false });
+document.getElementById('btnA').addEventListener('click', e => { e.stopPropagation(); jump(); });
+document.getElementById('btnB').addEventListener('click', e => { e.stopPropagation(); jump(); });
+document.getElementById('btnStart').addEventListener('click', e => { e.stopPropagation(); jump(); });
+
+// Pixel drawing helpers
+function drawPixelChar(x, y, w, h, c) {
+  ctx.fillStyle = c;
+  ctx.fillRect(x | 0, y | 0, w, h);
+}
+
+function drawPlayer(px, py, frame) {
+  let f = frame % 4;
+  // Body
+  drawPixelChar(px + 4, py, 6, 2, C.dark);      // hat
+  drawPixelChar(px + 2, py + 2, 10, 2, C.dark);  // hat brim
+  drawPixelChar(px + 4, py + 4, 6, 4, C.mid);    // head
+  drawPixelChar(px + 6, py + 5, 2, 2, C.dark);   // eye
+  drawPixelChar(px + 2, py + 8, 10, 6, C.dark);  // torso
+  drawPixelChar(px + 4, py + 8, 6, 6, C.mid);    // shirt
+  // Legs animation
+  if (player.grounded) {
+    if (f < 2) {
+      drawPixelChar(px + 3, py + 14, 3, 4, C.dark);
+      drawPixelChar(px + 8, py + 14, 3, 4, C.dark);
+    } else {
+      drawPixelChar(px + 5, py + 14, 3, 4, C.dark);
+      drawPixelChar(px + 6, py + 14, 3, 4, C.dark);
+    }
+  } else {
+    drawPixelChar(px + 3, py + 14, 3, 3, C.dark);
+    drawPixelChar(px + 8, py + 13, 3, 3, C.dark);
+  }
+}
+
+function drawObstacle(ox, oy, type) {
+  if (type === 0) {
+    // Cactus
+    drawPixelChar(ox + 4, oy, 4, 16, C.dark);
+    drawPixelChar(ox, oy + 4, 4, 4, C.dark);
+    drawPixelChar(ox, oy + 2, 2, 2, C.dark);
+    drawPixelChar(ox + 8, oy + 6, 4, 4, C.dark);
+    drawPixelChar(ox + 10, oy + 4, 2, 2, C.dark);
+  } else {
+    // Bug/glitch block
+    drawPixelChar(ox, oy + 2, 14, 14, C.dark);
+    drawPixelChar(ox + 2, oy + 4, 10, 10, C.mid);
+    drawPixelChar(ox + 4, oy + 6, 2, 2, C.dark);
+    drawPixelChar(ox + 8, oy + 6, 2, 2, C.dark);
+    drawPixelChar(ox + 4, oy + 10, 6, 2, C.dark);
+    // "BUG" text hint
+    ctx.fillStyle = C.dark;
+    ctx.font = '5px "Press Start 2P"';
+    ctx.fillText('BUG', ox + 1, oy);
+  }
+}
+
+function drawCloud(cx, cy, cw) {
+  ctx.fillStyle = C.light;
+  ctx.beginPath();
+  ctx.arc(cx + cw * 0.3, cy, cw * 0.25, 0, Math.PI * 2);
+  ctx.arc(cx + cw * 0.6, cy - 2, cw * 0.3, 0, Math.PI * 2);
+  ctx.arc(cx + cw * 0.8, cy + 1, cw * 0.2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawGround() {
+  ctx.fillStyle = C.mid;
+  ctx.fillRect(0, groundY, 300, 60);
+  ctx.fillStyle = C.dark;
+  for (let i = -1; i < 20; i++) {
+    let gx = (i * 20 - (groundOffset % 20)) | 0;
+    ctx.fillRect(gx, groundY, 1, 4);
+    ctx.fillRect(gx + 10, groundY + 4, 1, 3);
+  }
+}
+
+function drawTextCentered(text, y, size, color) {
+  ctx.fillStyle = color || C.dark;
+  ctx.font = size + 'px "Press Start 2P"';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 150, y);
+  ctx.textAlign = 'left';
+}
+
+function drawTitleScreen() {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, 300, 260);
+
+  clouds.forEach(c => drawCloud(c.x, c.y, c.w));
+  drawGround();
+
+  drawPlayer(143, groundY - 18, (frameCount / 8 | 0));
+
+  drawTextCentered('VIBE', 80, 16, C.dark);
+  drawTextCentered('RUNNER', 100, 16, C.dark);
+
+  if ((frameCount / 30 | 0) % 2 === 0) {
+    drawTextCentered('PRESS START', 145, 7, C.mid);
+  }
+
+  drawTextCentered('WEICHE DEN BUGS AUS', 175, 5, C.mid);
+  drawTextCentered('ERREICHE 500 PUNKTE', 190, 5, C.mid);
+
+  ctx.fillStyle = C.mid;
+  ctx.font = '5px "Press Start 2P"';
+  ctx.textAlign = 'center';
+  ctx.fillText('EIN VIBE CODING TESTPROJEKT', 150, 240);
+  ctx.textAlign = 'left';
+}
+
+function drawWinScreen() {
+  ctx.fillStyle = C.dark;
+  ctx.fillRect(0, 0, 300, 260);
+
+  // Blinking stars
+  ctx.fillStyle = C.bg;
+  stars.forEach(s => {
+    if ((frameCount + s.blink) % 40 < 30) {
+      ctx.fillRect(s.x, s.y, 2, 2);
+    }
+  });
+
+  drawTextCentered('HERZLICHEN', 45, 8, C.bg);
+  drawTextCentered('GLUECKWUNSCH!', 60, 8, C.bg);
+
+  ctx.fillStyle = C.light;
+  ctx.font = '6px "Press Start 2P"';
+  ctx.textAlign = 'center';
+
+  let lines = [
+    'Du hast ein',
+    '7-Tage Paid-Abo',
+    'bei Thomas gewonnen.',
+    '',
+    'Schicke ihm eine',
+    'Nachricht bei',
+    'Substack mit',
+    'dem Inhalt:',
+  ];
+  lines.forEach((line, i) => {
+    ctx.fillText(line, 150, 90 + i * 14);
+  });
+
+  if ((frameCount / 20 | 0) % 2 === 0) {
+    drawTextCentered('"Vibes"', 210, 10, C.bg);
+  } else {
+    drawTextCentered('"Vibes"', 210, 10, C.light);
+  }
+
+  ctx.font = '5px "Press Start 2P"';
+  ctx.fillStyle = C.mid;
+  ctx.fillText('ENTER = NOCHMAL', 150, 250);
+  ctx.textAlign = 'left';
+}
+
+function drawDeadScreen() {
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, 300, 260);
+  drawGround();
+
+  drawTextCentered('BUG GEFUNDEN!', 80, 8, C.dark);
+  drawTextCentered('SCORE: ' + score, 110, 8, C.dark);
+
+  if ((frameCount / 30 | 0) % 2 === 0) {
+    drawTextCentered('ENTER = NOCHMAL', 150, 6, C.mid);
+  }
+
+  // Dead player
+  drawPixelChar(player.x + 2, groundY - 10, 14, 6, C.dark);
+  drawPixelChar(player.x + 4, groundY - 12, 6, 4, C.mid);
+  ctx.fillStyle = C.dark;
+  ctx.fillRect(player.x + 6, groundY - 11, 2, 1);
+}
+
+function update() {
+  frameCount++;
+
+  if (state === 'title') {
+    clouds.forEach(c => {
+      c.x -= 0.3;
+      if (c.x + c.w < 0) c.x = 310;
+    });
+    return;
+  }
+
+  if (state !== 'playing') return;
+
+  // Score
+  score++;
+  if (score >= winScore) {
+    state = 'win';
+    return;
+  }
+
+  // Increase difficulty
+  speed = 2.5 + score * 0.004;
+  if (obstacleInterval > 50) obstacleInterval = 90 - score * 0.06;
+
+  // Player physics
+  player.vy += gravity;
+  player.y += player.vy;
+  if (player.y >= groundY - player.h) {
+    player.y = groundY - player.h;
+    player.vy = 0;
+    player.grounded = true;
+  }
+  if (player.grounded) {
+    player.frame += 0.15;
+  }
+
+  // Ground scroll
+  groundOffset += speed;
+
+  // Clouds
+  clouds.forEach(c => {
+    c.x -= speed * 0.3;
+    if (c.x + c.w < 0) { c.x = 310; c.y = 15 + Math.random() * 50; }
+  });
+
+  // Obstacles
+  obstacleTimer++;
+  if (obstacleTimer >= obstacleInterval) {
+    obstacleTimer = 0;
+    let type = Math.random() > 0.5 ? 0 : 1;
+    let h = type === 0 ? 16 : 14;
+    obstacles.push({ x: 310, y: groundY - h, w: 12, h: h, type: type });
+  }
+
+  obstacles.forEach(o => { o.x -= speed; });
+  obstacles = obstacles.filter(o => o.x + o.w > -20);
+
+  // Collision
+  let px = player.x + 3, py = player.y + 2, pw = player.w - 6, ph = player.h - 4;
+  for (let o of obstacles) {
+    let ox = o.x + 2, oy = o.y + 2, ow = o.w - 4, oh = o.h - 4;
+    if (px < ox + ow && px + pw > ox && py < oy + oh && py + ph > oy) {
+      state = 'dead';
+      return;
+    }
+  }
+}
+
+function draw() {
+  if (state === 'title') { drawTitleScreen(); return; }
+  if (state === 'win') { drawWinScreen(); return; }
+  if (state === 'dead') { drawDeadScreen(); return; }
+
+  // Playing
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, 300, 260);
+
+  clouds.forEach(c => drawCloud(c.x, c.y, c.w));
+  drawGround();
+
+  obstacles.forEach(o => drawObstacle(o.x, o.y, o.type));
+  drawPlayer(player.x, player.y, player.frame | 0);
+
+  // Score + progress bar
+  ctx.fillStyle = C.dark;
+  ctx.font = '7px "Press Start 2P"';
+  ctx.fillText('SCORE ' + score, 8, 16);
+
+  // Progress bar
+  let barW = 100;
+  let progress = Math.min(score / winScore, 1);
+  ctx.fillStyle = C.mid;
+  ctx.fillRect(180, 8, barW, 6);
+  ctx.fillStyle = C.dark;
+  ctx.fillRect(180, 8, barW * progress, 6);
+  ctx.fillStyle = C.bg;
+  ctx.font = '4px "Press Start 2P"';
+  ctx.fillText('500', 284, 13);
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
